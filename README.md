@@ -16,13 +16,10 @@ Add `debugstick-junit` to your test dependencies. It pulls in the core framework
 ```groovy
 repositories {
     mavenCentral()
-    maven {
-        url = "https://central.sonatype.com/repository/maven-snapshots/"
-    }
 }
 
 dependencies {
-    testImplementation "net.flectone.debugstick:debugstick-junit:0.1.0-SNAPSHOT"
+    testImplementation "net.flectone.debugstick:debugstick-junit:0.1.0"
 }
 ```
 
@@ -31,11 +28,10 @@ dependencies {
 ```kotlin
 repositories {
     mavenCentral()
-    maven("https://central.sonatype.com/repository/maven-snapshots/")
 }
 
 dependencies {
-    testImplementation("net.flectone.debugstick:debugstick-junit:0.1.0-SNAPSHOT")
+    testImplementation("net.flectone.debugstick:debugstick-junit:0.1.0")
 }
 ```
 
