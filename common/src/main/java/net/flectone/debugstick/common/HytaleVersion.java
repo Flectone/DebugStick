@@ -8,7 +8,8 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public enum HytaleVersion implements GameVersion {
 
-    V_0_8_1("0.8.1", 1);
+    V_0_8_1("0.8.1", 1),
+    V_0_8_3("0.8.3", 1);
 
     private final String releaseName;
     private final int protocolVersion;

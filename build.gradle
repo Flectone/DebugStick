@@ -54,8 +54,15 @@ subprojects {
             url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
         }
         maven {
-            name = "hytale"
+            name = "hytale-release"
             url = "https://maven.hytale.com/release"
+            content {
+                includeGroup "com.hypixel.hytale"
+            }
+        }
+        maven {
+            name = "hytale-pre-release"
+            url = "https://maven.hytale.com/pre-release"
             content {
                 includeGroup "com.hypixel.hytale"
             }
