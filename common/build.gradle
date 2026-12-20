@@ -1,0 +1,7 @@
+dependencies {
+    api "com.google.inject:guice:$guice_version"
+    api "net.kyori:adventure-api:$adventure_version"
+    api "net.kyori:adventure-text-serializer-plain:$adventure_version"
+    api "net.kyori:adventure-text-serializer-gson:$adventure_version"
+    api "com.google.code.gson:gson:$gson_version"
+}

@@ -1,0 +1,58 @@
+dependencies {
+    api project(":common")
+    api project(":minecraft-common")
+    api project(":minecraft-bukkit")
+    compileOnly "com.velocitypowered:velocity-api:$velocity_api_version"
+    annotationProcessor "com.velocitypowered:velocity-api:$velocity_api_version"
+}
+
+def generatedVersionDir = layout.buildDirectory.dir("generated/sources/bridgeVersion/java/main")
+
+def generateVelocityBridgeVersion = tasks.register("generateVelocityBridgeVersion") {
+    def bridgeVersion = project.version.toString()
+    inputs.property("version", bridgeVersion)
+    outputs.dir(generatedVersionDir)
+
+    doLast {
+        def outputFile = generatedVersionDir.get().file("net/flectone/debugstick/minecraft/velocity/agent/VelocityBridgeVersion.java").asFile
+        outputFile.parentFile.mkdirs()
+        outputFile.text = """package net.flectone.debugstick.minecraft.velocity.agent;
+
+final class VelocityBridgeVersion {
+
+    static final String VERSION = "${bridgeVersion}";
+
+    private VelocityBridgeVersion() {
+    }
+}
+"""
+    }
+}
+
+sourceSets.main.java.srcDir(generateVelocityBridgeVersion)
+
+tasks.register("agentJar", Jar) {
+    archiveBaseName = "debugstick-velocity-agent"
+    destinationDirectory = layout.buildDirectory.dir("generated-agents")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from(sourceSets.main.output) {
+        include "net/flectone/debugstick/minecraft/velocity/agent/**"
+        include "velocity-plugin.json"
+    }
+    from(project(":common").sourceSets.main.output) {
+        include "net/flectone/debugstick/common/bridge/BridgeProtocol.class"
+        include "net/flectone/debugstick/common/bridge/BridgeRequest.class"
+        include "net/flectone/debugstick/common/bridge/BridgeResponse.class"
+    }
+    dependsOn(tasks.named("compileJava"), project(":common").tasks.named("compileJava"))
+}
+
+tasks.named("jar", Jar) {
+    dependsOn(tasks.named("agentJar"))
+    exclude("velocity-plugin.json")
+    from(tasks.named("agentJar").map { it.archiveFile }) {
+        into("debugstick/agents")
+        rename { "velocity-agent.jar" }
+    }
+}

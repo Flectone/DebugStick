@@ -1,0 +1,38 @@
+dependencies {
+    api project(":common")
+    compileOnly "com.hypixel.hytale:Server:$hytale_server_version"
+}
+
+tasks.named("processResources", ProcessResources) {
+    def props = [version: project.version.toString()]
+    inputs.properties(props)
+    filesMatching("manifest.json") {
+        expand(props)
+    }
+}
+
+tasks.register("agentJar", Jar) {
+    archiveBaseName = "debugstick-hytale-agent"
+    destinationDirectory = layout.buildDirectory.dir("generated-agents")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from(sourceSets.main.output) {
+        include "net/flectone/debugstick/hytale/agent/**"
+        include "manifest.json"
+    }
+    from(project(":common").sourceSets.main.output) {
+        include "net/flectone/debugstick/common/bridge/BridgeProtocol.class"
+        include "net/flectone/debugstick/common/bridge/BridgeRequest.class"
+        include "net/flectone/debugstick/common/bridge/BridgeResponse.class"
+    }
+    dependsOn(tasks.named("classes"), project(":common").tasks.named("compileJava"))
+}
+
+tasks.named("jar", Jar) {
+    dependsOn(tasks.named("agentJar"))
+    exclude("manifest.json")
+    from(tasks.named("agentJar").map { it.archiveFile }) {
+        into("debugstick/agents")
+        rename { "hytale-agent.jar" }
+    }
+}

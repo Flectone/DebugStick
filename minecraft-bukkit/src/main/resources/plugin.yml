@@ -1,0 +1,6 @@
+name: DebugStickBridge
+version: ${version}
+main: net.flectone.debugstick.minecraft.bukkit.agent.BukkitBridgePlugin
+api-version: '1.13'
+folia-supported: true
+description: Native control bridge for DebugStick E2E tests (Spigot, Paper, Folia — 1.8.8 to latest)

@@ -1,0 +1,39 @@
+dependencies {
+    api project(":common")
+    api project(":minecraft-common")
+    compileOnly "org.spigotmc:spigot-api:$spigot_api_version"
+}
+
+tasks.named("processResources", ProcessResources) {
+    def props = [version: project.version.toString()]
+    inputs.properties(props)
+    filesMatching("plugin.yml") {
+        expand(props)
+    }
+}
+
+tasks.register("agentJar", Jar) {
+    archiveBaseName = "debugstick-bukkit-agent"
+    destinationDirectory = layout.buildDirectory.dir("generated-agents")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from(sourceSets.main.output) {
+        include "net/flectone/debugstick/minecraft/bukkit/agent/**"
+        include "plugin.yml"
+    }
+    from(project(":common").sourceSets.main.output) {
+        include "net/flectone/debugstick/common/bridge/BridgeProtocol.class"
+        include "net/flectone/debugstick/common/bridge/BridgeRequest.class"
+        include "net/flectone/debugstick/common/bridge/BridgeResponse.class"
+    }
+    dependsOn(tasks.named("classes"), project(":common").tasks.named("compileJava"))
+}
+
+tasks.named("jar", Jar) {
+    dependsOn(tasks.named("agentJar"))
+    exclude("plugin.yml")
+    from(tasks.named("agentJar").map { it.archiveFile }) {
+        into("debugstick/agents")
+        rename { "bukkit-agent.jar" }
+    }
+}

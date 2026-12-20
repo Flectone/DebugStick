@@ -1,0 +1,116 @@
+plugins {
+    id "java"
+    id "java-library"
+    id "io.freefair.lombok" version "$plugin_lombok_version" apply false
+    id "com.vanniktech.maven.publish" version "$maven_publish_version" apply false
+}
+
+group = maven_group
+version = project_version
+
+subprojects {
+    apply plugin: "java"
+    apply plugin: "java-library"
+    apply plugin: "io.freefair.lombok"
+    apply plugin: "com.vanniktech.maven.publish"
+
+    group = rootProject.group
+    version = rootProject.version
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = "UTF-8"
+        options.release = 21
+    }
+
+    tasks.withType(Javadoc).configureEach {
+        options.addStringOption("Xdoclint:none", "-quiet")
+        options.addStringOption("encoding", "UTF-8")
+        options.addStringOption("charSet", "UTF-8")
+    }
+
+    tasks.named("jar", Jar) {
+        from(rootProject.file("LICENSE")) {
+            into("META-INF")
+        }
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        testLogging {
+            events "passed", "skipped", "failed"
+            showStandardStreams = true
+            exceptionFormat = "full"
+        }
+    }
+
+    repositories {
+        mavenCentral()
+        maven {
+            name = "papermc"
+            url = "https://repo.papermc.io/repository/maven-public/"
+        }
+        maven {
+            name = "spigotmc"
+            url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
+        }
+        maven {
+            name = "hytale"
+            url = "https://maven.hytale.com/release"
+            content {
+                includeGroup "com.hypixel.hytale"
+            }
+        }
+    }
+
+    dependencies {
+        api "org.jspecify:jspecify:$jspecify_version"
+        api "org.slf4j:slf4j-api:$slf4j_version"
+
+        compileOnly "org.projectlombok:lombok:$lombok_version"
+        annotationProcessor "org.projectlombok:lombok:$lombok_version"
+
+        testImplementation platform("org.junit:junit-bom:$junit_version")
+        testImplementation "org.junit.jupiter:junit-jupiter"
+        testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+        testRuntimeOnly "org.slf4j:slf4j-simple:$slf4j_version"
+    }
+
+    mavenPublishing {
+        publishToMavenCentral(true)
+
+        coordinates(maven_group, "debugstick-${project.name}", project_version)
+
+        pom {
+            name = "DebugStick (${project.name})"
+            description = "Pure-Java packet and gameplay testing framework for Minecraft (1.8.8-latest) and Hytale servers."
+            url = "https://github.com/Flectone/DebugStick"
+
+            licenses {
+                license {
+                    name = "GNU General Public License v3.0"
+                    url = "https://www.gnu.org/licenses/gpl-3.0"
+                }
+            }
+
+            developers {
+                developer {
+                    id = "TheFaser"
+                    name = "TheFaser"
+                    email = "artem.mochalin11@gmail.com"
+                }
+            }
+
+            scm {
+                connection = "scm:git:https://github.com/Flectone/DebugStick.git"
+                developerConnection = "scm:git:ssh://github.com/Flectone/DebugStick.git"
+                url = "https://github.com/Flectone/DebugStick"
+            }
+        }
+
+        def signingKey = (project.findProperty("signingInMemoryKey") ?: System.getenv("ORG_GRADLE_PROJECT_signingInMemoryKey"))?.toString()
+        def signingKeyId = project.findProperty("signing.keyId")?.toString()
+        if ((signingKey != null && !signingKey.isBlank()) || (signingKeyId != null && !signingKeyId.isBlank())) {
+            signAllPublications()
+        }
+    }
+}

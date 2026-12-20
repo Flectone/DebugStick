@@ -1,0 +1,7 @@
+{
+  "Group": "net.flectone.debugstick",
+  "Name": "DebugStickHytaleBridge",
+  "Version": "${version}",
+  "Main": "net.flectone.debugstick.hytale.agent.HytaleBridgePlugin",
+  "Description": "Native packet and control bridge for DebugStick Hytale E2E tests"
+}

@@ -1,0 +1,13 @@
+dependencies {
+    api project(":common")
+    api "net.flectone:packeteventsmodern-api:$packeteventsmodern_version"
+    api "net.kyori:adventure-nbt:$adventure_version"
+    api "net.kyori:adventure-text-serializer-legacy:$adventure_version"
+    implementation("net.flectone:packeteventsmodern-netty-common:$packeteventsmodern_version") {
+        exclude group: "io.netty", module: "netty-all"
+    }
+    api "io.netty:netty-transport:$netty_version"
+    api "io.netty:netty-codec:$netty_version"
+    api "io.netty:netty-handler:$netty_version"
+    api "io.netty:netty-buffer:$netty_version"
+}

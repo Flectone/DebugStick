@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "DebugStick"
+
+include "common"
+include "minecraft-common"
+include "minecraft-bukkit"
+include "minecraft-velocity"
+include "minecraft-fabric"
+include "minecraft-neoforge"
+include "minecraft-sponge"
+include "hytale"
+include "junit"

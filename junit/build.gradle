@@ -1,0 +1,35 @@
+dependencies {
+    api project(":common")
+    api project(":minecraft-common")
+    api project(":minecraft-bukkit")
+    api project(":minecraft-velocity")
+    api project(":minecraft-fabric")
+    api project(":minecraft-neoforge")
+    api project(":minecraft-sponge")
+    api project(":hytale")
+    api platform("org.junit:junit-bom:$junit_version")
+    api "org.junit.jupiter:junit-jupiter-api"
+}
+
+tasks.named("test") {
+    useJUnitPlatform {
+        excludeTags "live"
+    }
+    dependsOn(":minecraft-bukkit:jar", ":minecraft-velocity:jar", ":hytale:jar")
+}
+
+tasks.register("liveTest", Test) {
+    description = "Runs live real-server E2E tests (Paper, Velocity cluster)."
+    group = "verification"
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags "live"
+    }
+    testLogging {
+        events "passed", "skipped", "failed"
+        showStandardStreams = true
+        exceptionFormat = "full"
+    }
+    dependsOn(":minecraft-bukkit:jar", ":minecraft-velocity:jar", ":hytale:jar")
+}
