@@ -19,7 +19,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation "net.flectone.debugstick:debugstick-junit:0.1.0"
+    testImplementation "net.flectone.debugstick:debugstick-junit:0.1.1"
 }
 ```
 
@@ -31,7 +31,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation("net.flectone.debugstick:debugstick-junit:0.1.0")
+    testImplementation("net.flectone.debugstick:debugstick-junit:0.1.1")
 }
 ```
 
