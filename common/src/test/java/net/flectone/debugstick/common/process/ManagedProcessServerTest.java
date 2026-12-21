@@ -152,7 +152,7 @@ class ManagedProcessServerTest {
 
         assertEquals("plugins", ManagedProcessServer.extensionDirectoryName(Platform.PAPER));
         assertEquals("plugins", ManagedProcessServer.extensionDirectoryName(Platform.VELOCITY));
-        assertEquals("plugins", ManagedProcessServer.extensionDirectoryName(Platform.SPONGE));
+        assertEquals("mods", ManagedProcessServer.extensionDirectoryName(Platform.SPONGE));
         assertEquals("mods", ManagedProcessServer.extensionDirectoryName(Platform.FABRIC));
         assertEquals("mods", ManagedProcessServer.extensionDirectoryName(Platform.NEOFORGE));
         assertEquals("mods", ManagedProcessServer.extensionDirectoryName(Platform.HYTALE));

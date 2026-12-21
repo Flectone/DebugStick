@@ -309,7 +309,7 @@ public final class ManagedProcessServer implements TestServer {
 
     static String extensionDirectoryName(Platform platform) {
         return switch (platform) {
-            case FABRIC, NEOFORGE, HYTALE -> "mods";
+            case FABRIC, NEOFORGE, SPONGE, HYTALE -> "mods";
             default -> "plugins";
         };
     }
@@ -473,9 +473,21 @@ public final class ManagedProcessServer implements TestServer {
     public TestClient connectClient(String username, Consumer<ClientOptions.ClientOptionsBuilder> customizer) {
         ClientOptions.ClientOptionsBuilder builder = ClientOptions.forUsername(username);
         customizer.accept(builder);
-        TestClient client = driver.connect(spec.host(), port, spec.version(), builder.build());
-        connectedClients.add(client);
-        return client;
+        try {
+            TestClient client = driver.connect(spec.host(), port, spec.version(), builder.build());
+            connectedClients.add(client);
+            return client;
+        } catch (RuntimeException exception) {
+            List<String> recentLogs = logWatcher.recentLines(25);
+            if (recentLogs.isEmpty()) {
+                throw exception;
+            }
+
+            throw new RuntimeException(
+                    exception.getMessage() + "\nRecent server logs:\n" + String.join("\n", recentLogs),
+                    exception
+            );
+        }
     }
 
     @Override

@@ -29,19 +29,25 @@ import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.common.client.WrapperCommonClientSettings;
 import com.github.retrooper.packetevents.wrapper.configuration.client.WrapperConfigClientAcceptCodeOfConduct;
 import com.github.retrooper.packetevents.wrapper.configuration.client.WrapperConfigClientConfigurationEndAck;
+import com.github.retrooper.packetevents.wrapper.configuration.client.WrapperConfigClientCookieResponse;
 import com.github.retrooper.packetevents.wrapper.configuration.client.WrapperConfigClientKeepAlive;
 import com.github.retrooper.packetevents.wrapper.configuration.client.WrapperConfigClientPong;
 import com.github.retrooper.packetevents.wrapper.configuration.client.WrapperConfigClientSelectKnownPacks;
 import com.github.retrooper.packetevents.wrapper.configuration.client.WrapperConfigClientSettings;
+import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerCookieRequest;
 import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerDisconnect;
 import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerKeepAlive;
 import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerPing;
 import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerSelectKnownPacks;
 import com.github.retrooper.packetevents.wrapper.handshaking.client.WrapperHandshakingClientHandshake;
+import com.github.retrooper.packetevents.wrapper.login.client.WrapperLoginClientCookieResponse;
 import com.github.retrooper.packetevents.wrapper.login.client.WrapperLoginClientLoginStart;
 import com.github.retrooper.packetevents.wrapper.login.client.WrapperLoginClientLoginSuccessAck;
+import com.github.retrooper.packetevents.wrapper.login.client.WrapperLoginClientPluginResponse;
+import com.github.retrooper.packetevents.wrapper.login.server.WrapperLoginServerCookieRequest;
 import com.github.retrooper.packetevents.wrapper.login.server.WrapperLoginServerDisconnect;
 import com.github.retrooper.packetevents.wrapper.login.server.WrapperLoginServerLoginSuccess;
+import com.github.retrooper.packetevents.wrapper.login.server.WrapperLoginServerPluginRequest;
 import com.github.retrooper.packetevents.wrapper.login.server.WrapperLoginServerSetCompression;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAnimation;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientChatCommand;
@@ -51,6 +57,7 @@ import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCl
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientClientTickEnd;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCloseWindow;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientConfigurationAck;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCookieResponse;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCustomClickAction;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientEntityAction;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientHeldItemChange;
@@ -72,6 +79,7 @@ import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientUs
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerActionBar;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerBossBar;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChatMessage;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCookieRequest;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDisconnect;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDisguisedChat;
@@ -915,6 +923,23 @@ public final class MinecraftClient implements TestClient {
                         context.pipeline().addAfter("frame-encoder", "compression-encoder", new PacketCompressionEncoder(threshold));
                     }
                 }
+            } else if (type == PacketType.Login.Server.LOGIN_PLUGIN_REQUEST) {
+                WrapperLoginServerPluginRequest request = frame.decode(currentUser, context.channel(), WrapperLoginServerPluginRequest::new);
+                recorder.recordPacket(
+                        PacketDirection.INBOUND, ConnectionState.LOGIN.name(), frame.packetId(), packetName,
+                        frame.payloadBytes().length, "id=" + request.getMessageId() + " channel=" + request.getChannelName(), frame
+                );
+                sendPacket(
+                        new WrapperLoginClientPluginResponse(clientVersion, request.getMessageId(), false, null),
+                        "id=" + request.getMessageId() + " understood=false"
+                );
+            } else if (type == PacketType.Login.Server.COOKIE_REQUEST) {
+                WrapperLoginServerCookieRequest request = frame.decode(currentUser, context.channel(), WrapperLoginServerCookieRequest::new);
+                recorder.recordPacket(
+                        PacketDirection.INBOUND, ConnectionState.LOGIN.name(), frame.packetId(), packetName,
+                        frame.payloadBytes().length, "key=" + request.getKey(), frame
+                );
+                sendPacket(new WrapperLoginClientCookieResponse(request.getKey(), null), "key=" + request.getKey());
             } else if (type == PacketType.Login.Server.LOGIN_SUCCESS) {
                 WrapperLoginServerLoginSuccess success = frame.decode(currentUser, context.channel(), WrapperLoginServerLoginSuccess::new);
                 if (success.getUserProfile().getUUID() != null) {
@@ -930,7 +955,6 @@ public final class MinecraftClient implements TestClient {
                     sendClientSettings(ConnectionState.CONFIGURATION);
                 } else {
                     transitionState(ConnectionState.PLAY);
-                    sendClientSettings(ConnectionState.PLAY);
                 }
             } else if (type == PacketType.Login.Server.DISCONNECT) {
                 WrapperLoginServerDisconnect disconnect = frame.decode(currentUser, context.channel(), WrapperLoginServerDisconnect::new);
@@ -962,6 +986,13 @@ public final class MinecraftClient implements TestClient {
                 WrapperConfigServerPing ping = frame.decode(currentUser, context.channel(), WrapperConfigServerPing::new);
                 recorder.recordPacket(PacketDirection.INBOUND, ConnectionState.CONFIGURATION.name(), frame.packetId(), packetName, frame.payloadBytes().length, "id=" + ping.getId(), frame);
                 sendPacket(new WrapperConfigClientPong(ping.getId()), "id=" + ping.getId());
+            } else if (type == PacketType.Configuration.Server.COOKIE_REQUEST) {
+                WrapperConfigServerCookieRequest request = frame.decode(currentUser, context.channel(), WrapperConfigServerCookieRequest::new);
+                recorder.recordPacket(
+                        PacketDirection.INBOUND, ConnectionState.CONFIGURATION.name(), frame.packetId(), packetName,
+                        frame.payloadBytes().length, "key=" + request.getKey(), frame
+                );
+                sendPacket(new WrapperConfigClientCookieResponse(request.getKey(), null), "key=" + request.getKey());
             } else if (type == PacketType.Configuration.Server.CODE_OF_CONDUCT) {
                 recorder.recordPacket(PacketDirection.INBOUND, ConnectionState.CONFIGURATION.name(), frame.packetId(), packetName, frame.payloadBytes().length, "accepting", frame);
                 sendPacket(new WrapperConfigClientAcceptCodeOfConduct(), "accepted");
@@ -999,12 +1030,22 @@ public final class MinecraftClient implements TestClient {
 
                 recorder.recordPacket(PacketDirection.INBOUND, ConnectionState.PLAY.name(), frame.packetId(), packetName, bytes.length, "spawned entityId=" + MinecraftClient.this.entityId, frame);
                 playerLoadedSent = false;
+                if (!clientVersion.isNewerThanOrEquals(ClientVersion.V_1_20_2)) {
+                    sendClientSettings(ConnectionState.PLAY);
+                }
                 synchronized (joinLock) {
                     joinCount.incrementAndGet();
                     joinLock.notifyAll();
                 }
 
                 playReadyFuture.complete(null);
+            } else if (type == PacketType.Play.Server.COOKIE_REQUEST) {
+                WrapperPlayServerCookieRequest request = frame.decode(currentUser, context.channel(), WrapperPlayServerCookieRequest::new);
+                recorder.recordPacket(
+                        PacketDirection.INBOUND, ConnectionState.PLAY.name(), frame.packetId(), packetName,
+                        frame.payloadBytes().length, "key=" + request.getKey(), frame
+                );
+                sendPacket(new WrapperPlayClientCookieResponse(request.getKey(), null), "key=" + request.getKey());
             } else if (type == PacketType.Play.Server.KEEP_ALIVE) {
                 WrapperPlayServerKeepAlive keepAlive = frame.decode(currentUser, context.channel(), WrapperPlayServerKeepAlive::new);
                 recorder.recordPacket(PacketDirection.INBOUND, ConnectionState.PLAY.name(), frame.packetId(), packetName, frame.payloadBytes().length, "id=" + keepAlive.getId(), frame);
