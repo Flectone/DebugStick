@@ -197,7 +197,7 @@ public final class MinecraftClient implements TestClient {
         this.resolvedUniqueId = options.resolvedUniqueId();
     }
 
-    static MinecraftClient connect(
+    public static MinecraftClient connect(
             EventLoopGroup eventLoopGroup,
             String host,
             int port,
@@ -209,7 +209,7 @@ public final class MinecraftClient implements TestClient {
         return client;
     }
 
-    static Component connectExpectingDisconnect(
+    public static Component connectExpectingDisconnect(
             EventLoopGroup eventLoopGroup,
             String host,
             int port,

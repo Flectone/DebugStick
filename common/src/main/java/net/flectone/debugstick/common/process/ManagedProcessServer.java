@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.flectone.debugstick.common.ClientOptions;
 import net.flectone.debugstick.common.GameVersion;
 import net.flectone.debugstick.common.Platform;
@@ -48,6 +49,7 @@ import org.slf4j.LoggerFactory;
 @NullMarked
 public final class ManagedProcessServer implements TestServer {
 
+    private static final int PROTOCOL_1_19 = 759;
     private static final Logger LOGGER = LoggerFactory.getLogger(ManagedProcessServer.class);
     private static final Pattern MINECRAFT_READY_PATTERN = Pattern.compile("Done \\([^)]+\\)! For help, type \"help\"");
     private static final Pattern VELOCITY_READY_PATTERN = Pattern.compile("Done \\([^)]+\\)!");
@@ -293,7 +295,7 @@ public final class ManagedProcessServer implements TestServer {
         }
 
         if (spec.platform() != Platform.VELOCITY && spec.platform() != Platform.HYTALE) {
-            command.add("--nogui");
+            command.add("nogui");
         }
 
         return command;
@@ -331,6 +333,49 @@ public final class ManagedProcessServer implements TestServer {
 
             Files.copy(pluginJar, extensionDir.resolve(pluginJar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
         }
+
+        copySeededPaths(workingDirectory, spec.seededPaths());
+    }
+
+    static void copySeededPaths(Path workingDirectory, Map<String, Path> seededPaths) throws IOException {
+        if (seededPaths.isEmpty()) {
+            return;
+        }
+
+        Path normalizedRoot = workingDirectory.toAbsolutePath().normalize();
+        for (Map.Entry<String, Path> entry : seededPaths.entrySet()) {
+            Path source = entry.getValue();
+            if (!Files.exists(source)) {
+                throw new IllegalArgumentException("Seeded path does not exist: " + source);
+            }
+
+            Path target = normalizedRoot.resolve(entry.getKey()).normalize();
+            if (!target.startsWith(normalizedRoot)) {
+                throw new IllegalArgumentException("Seeded target escapes working directory: " + entry.getKey());
+            }
+
+            if (Files.isDirectory(source)) {
+                try (Stream<Path> walk = Files.walk(source)) {
+                    for (Path current : walk.toList()) {
+                        Path relative = source.relativize(current);
+                        Path destination = target.resolve(relative);
+                        if (Files.isDirectory(current)) {
+                            Files.createDirectories(destination);
+                        } else {
+                            if (destination.getParent() != null) {
+                                Files.createDirectories(destination.getParent());
+                            }
+                            Files.copy(current, destination, StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    }
+                }
+            } else {
+                if (target.getParent() != null) {
+                    Files.createDirectories(target.getParent());
+                }
+                Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
     }
 
     static void prepareMinecraftBackendDirectory(Path workingDirectory, ServerSpec spec, int port) throws IOException {
@@ -346,7 +391,8 @@ public final class ManagedProcessServer implements TestServer {
         properties.put("enforce-whitelist", "false");
         properties.put("network-compression-threshold", "-1");
         properties.put("enforce-secure-profile", "false");
-        properties.put("level-type", "minecraft\\:flat");
+        boolean legacyLevelType = spec.version().protocolVersion() > 0 && spec.version().protocolVersion() < PROTOCOL_1_19;
+        properties.put("level-type", legacyLevelType ? "FLAT" : "minecraft\\:flat");
         properties.put("generate-structures", "false");
         properties.put("spawn-monsters", "false");
         properties.put("spawn-animals", "false");

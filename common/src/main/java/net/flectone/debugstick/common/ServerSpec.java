@@ -58,6 +58,9 @@ public class ServerSpec {
     @Singular
     Map<String, String> serverProperties;
 
+    @Singular
+    Map<String, Path> seededPaths;
+
     @Builder.Default
     Duration startupTimeout = Duration.ofMinutes(2);
 

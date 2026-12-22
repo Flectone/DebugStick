@@ -52,7 +52,7 @@ public final class BukkitServerOrchestrator implements ServerOrchestrator {
         return ManagedProcessServer.launch(effectiveSpec, serverJar, driver, gson, EMBEDDED_AGENT_RESOURCE, null);
     }
 
-    private static ServerSpec withLegacyJavaFlagsIfNeeded(ServerSpec spec) {
+    static ServerSpec withLegacyJavaFlagsIfNeeded(ServerSpec spec) {
         if (!(spec.version() instanceof MinecraftVersion minecraftVersion)) {
             return spec;
         }
@@ -68,6 +68,10 @@ public final class BukkitServerOrchestrator implements ServerOrchestrator {
 
         if (spec.jvmArgs().stream().noneMatch(arg -> arg.startsWith("-Dignore.JavaVersion="))) {
             builder.jvmArg("-Dignore.JavaVersion=true");
+        }
+
+        if (spec.jvmArgs().stream().noneMatch(arg -> arg.startsWith("-DIReallyKnowWhatIAmDoingISwear="))) {
+            builder.jvmArg("-DIReallyKnowWhatIAmDoingISwear=true");
         }
 
         return builder.build();

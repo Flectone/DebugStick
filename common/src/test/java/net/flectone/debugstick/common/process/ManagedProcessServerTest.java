@@ -40,7 +40,8 @@ class ManagedProcessServerTest {
         assertTrue(command.contains("-Xmx1G"));
         assertTrue(command.contains("-jar"));
         assertTrue(command.contains(serverJar.toAbsolutePath().toString()));
-        assertTrue(command.contains("--nogui"));
+        assertTrue(command.contains("nogui"));
+        assertFalse(command.contains("--nogui"));
     }
 
     @Test
@@ -124,10 +125,10 @@ class ManagedProcessServerTest {
         assertFalse(neoForgeCmd.contains("-jar"));
         assertTrue(neoForgeCmd.contains("-D" + BridgeProtocol.PROPERTY_PORT + "=19001"));
         assertTrue(neoForgeCmd.contains("-D" + BridgeProtocol.PROPERTY_TOKEN + "=secret-token"));
-        assertTrue(neoForgeCmd.contains("--nogui"));
+        assertTrue(neoForgeCmd.contains("nogui"));
 
-        assertFalse(velocityCmd.contains("--nogui"));
-        assertFalse(hytaleCmd.contains("--nogui"));
+        assertFalse(velocityCmd.contains("nogui"));
+        assertFalse(hytaleCmd.contains("nogui"));
     }
 
     @Test
@@ -178,8 +179,50 @@ class ManagedProcessServerTest {
         assertTrue(eula.contains("eula=true"));
         assertTrue(props.contains("server-port=25577"));
         assertTrue(props.contains("online-mode=false"));
+        assertTrue(props.contains("level-type=minecraft\\:flat"));
         assertTrue(props.contains("motd=Custom Pulse Test"));
         assertTrue(props.contains("view-distance=8"));
+    }
+
+    @Test
+    @DisplayName("should write legacy FLAT level-type for Minecraft versions older than 1.19")
+    void shouldWriteLegacyFlatLevelTypeBefore119(@TempDir Path tempDir) throws IOException {
+        // given
+        ServerSpec spec = ServerSpec.builder()
+                .platform(Platform.PAPER)
+                .version(version("1.16.5", 754))
+                .build();
+
+        // when
+        ManagedProcessServer.prepareMinecraftBackendDirectory(tempDir, spec, 25578);
+
+        // then
+        String props = Files.readString(tempDir.resolve("server.properties"), StandardCharsets.UTF_8);
+        assertTrue(props.contains("level-type=FLAT"));
+    }
+
+    @Test
+    @DisplayName("should recursively copy seeded directories and files into working directory")
+    void shouldCopySeededPathsIntoWorkingDirectory(@TempDir Path tempDir) throws IOException {
+        // given
+        Path sourceDir = tempDir.resolve("cached-libs");
+        Files.createDirectories(sourceDir.resolve("nested"));
+        Files.writeString(sourceDir.resolve("nested/lib.jar"), "jar-bytes", StandardCharsets.UTF_8);
+        Path sourceFile = tempDir.resolve("extra.yml");
+        Files.writeString(sourceFile, "key: value", StandardCharsets.UTF_8);
+
+        Path workDir = tempDir.resolve("server-work");
+        Files.createDirectories(workDir);
+
+        // when
+        ManagedProcessServer.copySeededPaths(workDir, Map.of(
+                "plugins/FlectonePulse/libraries", sourceDir,
+                "plugins/FlectonePulse/config.yml", sourceFile
+        ));
+
+        // then
+        assertEquals("jar-bytes", Files.readString(workDir.resolve("plugins/FlectonePulse/libraries/nested/lib.jar"), StandardCharsets.UTF_8));
+        assertEquals("key: value", Files.readString(workDir.resolve("plugins/FlectonePulse/config.yml"), StandardCharsets.UTF_8));
     }
 
     private static GameVersion version(String releaseName, int protocolVersion) {
