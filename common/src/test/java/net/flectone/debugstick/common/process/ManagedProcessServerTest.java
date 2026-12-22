@@ -225,6 +225,34 @@ class ManagedProcessServerTest {
         assertEquals("key: value", Files.readString(workDir.resolve("plugins/FlectonePulse/config.yml"), StandardCharsets.UTF_8));
     }
 
+    @Test
+    @DisplayName("should reject invalid seeded paths and ignore self-copy targets")
+    void shouldValidateSeededPathTargetsAndSources(@TempDir Path tempDir) throws IOException {
+        // given
+        Path workDir = tempDir.resolve("server-work");
+        Path existingDir = workDir.resolve("plugins/cache");
+        Files.createDirectories(existingDir);
+        Path sourceFile = tempDir.resolve("config.yml");
+        Files.writeString(sourceFile, "ok: true", StandardCharsets.UTF_8);
+
+        // when / then
+        assertThrows(IllegalArgumentException.class, () ->
+                ManagedProcessServer.copySeededPaths(workDir, Map.of("plugins/missing", tempDir.resolve("missing")))
+        );
+        assertThrows(IllegalArgumentException.class, () ->
+                ManagedProcessServer.copySeededPaths(workDir, Map.of("../escape.yml", sourceFile))
+        );
+        assertThrows(IllegalArgumentException.class, () ->
+                ManagedProcessServer.copySeededPaths(workDir, Map.of(".", sourceFile))
+        );
+        assertThrows(IllegalArgumentException.class, () ->
+                ManagedProcessServer.copySeededPaths(workDir, Map.of("plugins/cache/sub", existingDir))
+        );
+
+        ManagedProcessServer.copySeededPaths(workDir, Map.of("plugins/cache", existingDir));
+        assertTrue(Files.isDirectory(existingDir));
+    }
+
     private static GameVersion version(String releaseName, int protocolVersion) {
         return new StubVersion(releaseName, protocolVersion);
     }

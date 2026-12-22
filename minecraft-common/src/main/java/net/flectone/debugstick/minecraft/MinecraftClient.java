@@ -204,6 +204,7 @@ public final class MinecraftClient implements TestClient {
             ClientVersion clientVersion,
             ClientOptions options
     ) {
+        StandalonePacketEvents.initialize();
         MinecraftClient client = new MinecraftClient(options, clientVersion);
         client.openTcpConnection(eventLoopGroup, host, port, false);
         return client;
@@ -216,6 +217,7 @@ public final class MinecraftClient implements TestClient {
             ClientVersion clientVersion,
             ClientOptions options
     ) {
+        StandalonePacketEvents.initialize();
         MinecraftClient client = new MinecraftClient(options, clientVersion);
         try {
             client.openTcpConnection(eventLoopGroup, host, port, true);
@@ -237,6 +239,7 @@ public final class MinecraftClient implements TestClient {
             ClientOptions options,
             Consumer<ByteBuf> serverboundSink
     ) {
+        StandalonePacketEvents.initialize();
         MinecraftClient client = new MinecraftClient(options, clientVersion);
         EmbeddedChannel embeddedChannel = new EmbeddedChannel(
                 new ChannelOutboundHandlerAdapter() {

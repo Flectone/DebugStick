@@ -25,10 +25,14 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class StandalonePacketEvents {
 
-    private final AtomicBoolean initialized = new AtomicBoolean(false);
+    private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
 
     public void ensureInitialized() {
-        if (!initialized.compareAndSet(false, true)) {
+        initialize();
+    }
+
+    public static void initialize() {
+        if (!INITIALIZED.compareAndSet(false, true)) {
             return;
         }
 

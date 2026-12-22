@@ -48,33 +48,40 @@ public final class BukkitServerOrchestrator implements ServerOrchestrator {
                 ? spec.customServerJar()
                 : downloader.resolveServerJar(spec.platform(), spec.version().releaseName(), spec.cacheDirectory());
 
-        ServerSpec effectiveSpec = withLegacyJavaFlagsIfNeeded(spec);
+        ServerSpec effectiveSpec = withStartupFlagsIfNeeded(spec);
         return ManagedProcessServer.launch(effectiveSpec, serverJar, driver, gson, EMBEDDED_AGENT_RESOURCE, null);
     }
 
-    static ServerSpec withLegacyJavaFlagsIfNeeded(ServerSpec spec) {
-        if (!(spec.version() instanceof MinecraftVersion minecraftVersion)) {
-            return spec;
-        }
+    static ServerSpec withStartupFlagsIfNeeded(ServerSpec spec) {
+        boolean addOutdatedBypass = !hasJvmProperty(spec, "IReallyKnowWhatIAmDoingISwear");
+        boolean legacyJavaVersion = spec.version() instanceof MinecraftVersion minecraftVersion && minecraftVersion.serverVersion().isOlderThan(ServerVersion.V_1_17);
+        boolean addPaperIgnoreJava = legacyJavaVersion && !hasJvmProperty(spec, "Paper.IgnoreJavaVersion");
+        boolean addIgnoreJava = legacyJavaVersion && !hasJvmProperty(spec, "ignore.JavaVersion");
 
-        if (!minecraftVersion.serverVersion().isOlderThan(ServerVersion.V_1_17)) {
+        if (!addOutdatedBypass && !addPaperIgnoreJava && !addIgnoreJava) {
             return spec;
         }
 
         ServerSpec.ServerSpecBuilder builder = spec.toBuilder();
-        if (spec.jvmArgs().stream().noneMatch(arg -> arg.startsWith("-DPaper.IgnoreJavaVersion="))) {
+        if (addPaperIgnoreJava) {
             builder.jvmArg("-DPaper.IgnoreJavaVersion=true");
         }
 
-        if (spec.jvmArgs().stream().noneMatch(arg -> arg.startsWith("-Dignore.JavaVersion="))) {
+        if (addIgnoreJava) {
             builder.jvmArg("-Dignore.JavaVersion=true");
         }
 
-        if (spec.jvmArgs().stream().noneMatch(arg -> arg.startsWith("-DIReallyKnowWhatIAmDoingISwear="))) {
+        if (addOutdatedBypass) {
             builder.jvmArg("-DIReallyKnowWhatIAmDoingISwear=true");
         }
 
         return builder.build();
+    }
+
+    private static boolean hasJvmProperty(ServerSpec spec, String propertyName) {
+        String bareFlag = "-D" + propertyName;
+        String prefix = bareFlag + "=";
+        return spec.jvmArgs().stream().anyMatch(arg -> arg.equals(bareFlag) || arg.startsWith(prefix));
     }
 
 }

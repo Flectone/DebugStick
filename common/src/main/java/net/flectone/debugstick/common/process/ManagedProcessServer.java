@@ -344,7 +344,7 @@ public final class ManagedProcessServer implements TestServer {
 
         Path normalizedRoot = workingDirectory.toAbsolutePath().normalize();
         for (Map.Entry<String, Path> entry : seededPaths.entrySet()) {
-            Path source = entry.getValue();
+            Path source = entry.getValue().toAbsolutePath().normalize();
             if (!Files.exists(source)) {
                 throw new IllegalArgumentException("Seeded path does not exist: " + source);
             }
@@ -354,7 +354,17 @@ public final class ManagedProcessServer implements TestServer {
                 throw new IllegalArgumentException("Seeded target escapes working directory: " + entry.getKey());
             }
 
+            if (source.equals(target)) {
+                continue;
+            }
+
             if (Files.isDirectory(source)) {
+                if (target.startsWith(source)) {
+                    throw new IllegalArgumentException(
+                            "Seeded target cannot be inside source directory: " + entry.getKey()
+                    );
+                }
+
                 try (Stream<Path> walk = Files.walk(source)) {
                     for (Path current : walk.toList()) {
                         Path relative = source.relativize(current);
@@ -370,6 +380,12 @@ public final class ManagedProcessServer implements TestServer {
                     }
                 }
             } else {
+                if (target.equals(normalizedRoot)) {
+                    throw new IllegalArgumentException(
+                            "Seeded file target must specify a file path within working directory: " + entry.getKey()
+                    );
+                }
+
                 if (target.getParent() != null) {
                     Files.createDirectories(target.getParent());
                 }
